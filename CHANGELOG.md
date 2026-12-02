@@ -11,6 +11,10 @@
   now defines it as a second free Render web service and points the backend at it.
 - **`modal_app.py`**: optional deployment of the whole system (BERT and YOLOv8n together, 2 GB) on Modal's free Starter plan.
 - 216 tests pass (10 new in `tests/test_visual_hosting.py`); the 2 real-model logo tests pass on both the PyTorch and ONNX paths.
+- Both Render services verified live on 3 December 2026 (backend `/health` reports the remote logo detector; the logo service found
+  GXBank at 0.977). **Report** updated to match (now 218 pages): Section 4.8, Table 4.24 and Figure 4.23 describe the two services;
+  Figure 1.3 shows 29 banks; rule ranges read R1–R9; the extension time-outs, test totals (218: 216 pass, 2 opt-in) and Chapter 6
+  hosting limits are current.
 
 ## v4.2.0 — 24 November 2026
 
