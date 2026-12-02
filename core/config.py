@@ -95,6 +95,17 @@ VISUAL_IMAGE_SIZE: Final[int] = int(os.getenv("PHISHGUARD_VISUAL_IMAGE_SIZE", "9
 ENABLE_VISUAL_ENGINE: Final[bool] = os.getenv("PHISHGUARD_ENABLE_VISUAL", "true").lower() not in {
     "0", "false", "no",
 }
+# How the logo detector runs: "auto" prefers best.onnx with ONNX Runtime (same detections as
+# best.pt, a fraction of the memory) and falls back to best.pt with PyTorch; "onnx" or "torch"
+# force one of them; "remote" only ever calls PHISHGUARD_VISUAL_REMOTE_URL (never loads locally).
+VISUAL_BACKEND: Final[str] = os.getenv("PHISHGUARD_VISUAL_BACKEND", "auto").strip().lower()
+VISUAL_ONNX_PATH: Final[str] = os.getenv("PHISHGUARD_VISUAL_ONNX", "visual_identity/models/best.onnx")
+# Optional: call the detector in a separate service (visual_service.py) instead of loading it here.
+VISUAL_REMOTE_URL: Final[str] = os.getenv("PHISHGUARD_VISUAL_REMOTE_URL", "").strip().rstrip("/")
+VISUAL_REMOTE_KEY: Final[str] = os.getenv("PHISHGUARD_VISUAL_REMOTE_KEY", "") or API_SECRET_TOKEN
+# Below the extension's 25 s screenshot time-out: a sleeping logo service is reported as
+# unavailable (the verdict still arrives) instead of making the whole check time out.
+VISUAL_REMOTE_TIMEOUT_SECONDS: Final[float] = float(os.getenv("PHISHGUARD_VISUAL_REMOTE_TIMEOUT", "15"))
 
 # ==============================================================================
 # 6. Live page fetching (dashboard analyser and QR scanner)

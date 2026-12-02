@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — both modules online for free
+
+- **ONNX logo detector**: `best.pt` exported to `visual_identity/models/best.onnx` (`scripts/export_visual_onnx.py`, dynamic input) and run
+  with ONNX Runtime (`services/visual_onnx.py`). On 121 screenshots it gives the same 169 detections as `best.pt` (identical classes,
+  confidences and boxes) and adds about 90-105 MiB to the server instead of about 250 MiB for PyTorch + Ultralytics.
+- `PHISHGUARD_VISUAL_BACKEND` (`auto` | `onnx` | `torch` | `remote`) and `PHISHGUARD_VISUAL_REMOTE_URL`: the backend can call the logo
+  detector in a separate service; `/health` reports the backend in use.
+- **`visual_service.py` + `Dockerfile.visual`**: the logo detector as its own small service (about 150 MiB, no PyTorch); `render.yaml`
+  now defines it as a second free Render web service and points the backend at it.
+- **`modal_app.py`**: optional deployment of the whole system (BERT and YOLOv8n together, 2 GB) on Modal's free Starter plan.
+- 216 tests pass (10 new in `tests/test_visual_hosting.py`); the 2 real-model logo tests pass on both the PyTorch and ONNX paths.
+
 ## v4.2.0 — 24 November 2026
 
 - **29-bank logo detector** (Cheon Jie Han): `visual_identity/models/best.pt` now holds the 29-class YOLOv8n model (best epoch 16 of 23, image size 960,

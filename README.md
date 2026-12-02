@@ -6,7 +6,7 @@
   <p>A Manifest V3 browser extension and a FastAPI backend that combine a fine-tuned BERT URL classifier, URL canonicalisation, brand-impersonation profiling, page analysis, the connection's HTTPS status, DuitNow QR decoding and a Malaysian mule-account registry — and explain every verdict in plain language.</p>
 
   [![CI/CD Test Pipeline](https://github.com/KunTheNoobie/PhishGuard-AI-Complete/actions/workflows/test.yml/badge.svg)](https://github.com/KunTheNoobie/PhishGuard-AI-Complete/actions)
-  [![Tests: 206 passed + 2 optional](https://img.shields.io/badge/Tests-206%20passed%20%2B%202%20optional-brightgreen)](https://github.com/KunTheNoobie/PhishGuard-AI-Complete)
+  [![Tests: 216 passed + 2 optional](https://img.shields.io/badge/Tests-216%20passed%20%2B%202%20optional-brightgreen)](https://github.com/KunTheNoobie/PhishGuard-AI-Complete)
   [![Version](https://img.shields.io/badge/Version-v4.2.0-009688.svg?logo=fastapi&logoColor=white)](CHANGELOG.md)
   [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg?logo=python&logoColor=white)](https://python.org)
   [![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
@@ -45,7 +45,7 @@ Baselines (F1 / false-positive)    padlock 0.775 / 0%   lexical 0.581 / 1.7%   B
 HTTPS scam pages (22)              PhishGuard 91% caught   padlock 0%
 Public URL suite (30 cases)        28 passed (2 hosts unreachable from the test network)
 Latency (CPU)                      BERT path p50 116 ms, p95 139 ms; trusted sites about 1 ms
-Automated tests                    208 (206 pass; 2 real-model tests run when a screenshot is supplied), 82% coverage
+Automated tests                    218 (216 pass; 2 real-model tests run when a screenshot is supplied), 81% coverage
 Module 1 suite                     145 passed, 81% statement + branch coverage
 BERT hold-out (109,870 URLs)       accuracy 98.76%, F1 97.80%
 ```
@@ -151,22 +151,27 @@ with long random values for any real deployment:
 
 ---
 
-## Online deployment (Render, free HTTPS web service)
+## Online deployment (Render, two free HTTPS web services)
 
-Live and verified on 17 November 2026: `https://phishguard-ai-backend-j74v.onrender.com` (`/health`, `/dashboard/`, `/docs`). The free plan has 512 MB of memory, so the YOLOv8n logo detector is switched off there (`PHISHGUARD_ENABLE_VISUAL=false`); the full system, with BERT and the 29-bank logo detector, runs locally with **`start_local.bat`**.
+The backend has been live since 17 November 2026: `https://phishguard-ai-backend-j74v.onrender.com` (`/health`, `/dashboard/`, `/docs`). Each free Render service has 512 MB, so the two modules run as two services:
+
+- **`phishguard-ai-backend`** (`Dockerfile`): FastAPI, int8 BERT, rules, SQLite and the dashboard. With `PHISHGUARD_VISUAL_BACKEND=remote` it never loads YOLO itself; it sends screenshots to the second service named by `PHISHGUARD_VISUAL_REMOTE_URL` (15 s time-out; a sleeping service is reported as unavailable and the verdict still returns).
+- **`phishguard-ai-visual`** (`Dockerfile.visual`, `visual_service.py`): the 29-bank YOLOv8n exported to `visual_identity/models/best.onnx` and run with ONNX Runtime, without PyTorch (about 150 MB). On 121 screenshots it gives exactly the same detections as `best.pt`. Rebuild it with `python scripts/export_visual_onnx.py`.
+
+`modal_app.py` runs both models in one 2 GB container on Modal instead (`modal deploy modal_app.py`). Locally, `start_local.bat` runs everything in one process (ONNX when `onnxruntime` is installed, else PyTorch).
 
 Both Render and a fresh local database load the same demonstration data on start-up: **45 scans** (25 blocked, 10 warnings, 10 safe), **83 mule-registry accounts** (18 core + 65 curated) and **6 pending reports**. To reset the local copy, stop the server, delete `phishguard.db*` and run `start_local.bat` again.
-`render.yaml` defines a free Docker web service (`phishguard-ai-backend`, health check `/health`, admin key `12345678`). To publish:
+`render.yaml` defines both free Docker web services (health check `/health`, demonstration key `12345678`; the visual service must use the same `PHISHGUARD_API_KEY`). To publish:
 
 1. Sign in at render.com with GitHub, choose **New + → Blueprint**, and select this repository (`PhishGuard-AI-Complete`). Render reads `render.yaml`.
 2. Render builds the `Dockerfile`: CPU-only PyTorch, `libzbar0` and `libgl1`; then `scripts/fetch_lfs_weights.py` replaces the Git LFS pointer files with the real 445 MB of weights from GitHub, and `scripts/quantize_bert.py` builds the small int8 BERT (about 105 MB).
-3. After the first build (about 10-15 minutes) check `https://phishguard-ai-backend-j74v.onrender.com/health`.
+3. After the first build (about 10-15 minutes) set `PHISHGUARD_VISUAL_REMOTE_URL` on the backend to the visual service's address, then check `/health` on both: the backend reports `"yolov8n_backend": "remote"`.
 
-**Memory (512 MB free tier).** BERT runs as an int8 TorchScript model on one thread inside `torch.inference_mode()` and the heap is trimmed after loading (`services/nlp_engine.py`); the larger YOLOv8n logo detector is switched off on Render (`PHISHGUARD_ENABLE_VISUAL=false`) and can be enabled on a bigger plan. Measure with `python -m evaluation.measure_memory`.
+**Memory (512 MB free tier).** BERT runs as an int8 TorchScript model on one thread inside `torch.inference_mode()` and the heap is trimmed after loading (`services/nlp_engine.py`). PyTorch YOLOv8n would add about 250 MB, the ONNX version about 100 MB; on Render it runs in its own service instead. Measure with `python -m evaluation.measure_memory`.
 
 The free tier sleeps after 15 minutes without traffic (the first request wakes it in about a minute) and resets its SQLite file on restart; the demonstration dataset is reloaded automatically on every start.
 
-**Demonstration dataset.** An empty database is filled at start-up from `database/demo_threat_intel.json`: 45 curated mule-account records, 30 recent scan-log rows (real pipeline verdicts for URLs from the OpenPhish community feed, public test sites, a mule page and a QR code) and four pending reports. Set `PHISHGUARD_SEED_DEMO=false` to disable it; `python -m evaluation.build_demo_seed` rebuilds it.
+**Demonstration dataset.** An empty database is filled at start-up from `database/demo_threat_intel.json` (65 curated mule accounts and 45 scan-log rows with real pipeline verdicts) plus the 18 core accounts in `database/init_db.py` and 6 pending reports from `database/demo_seed.py`. Set `PHISHGUARD_SEED_DEMO=false` to disable it; `python -m evaluation.build_demo_seed` rebuilds it.
 
 ---
 
@@ -174,7 +179,7 @@ The free tier sleeps after 15 minutes without traffic (the first request wakes i
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest --cov --cov-branch                        # 208 tests (2 need PHISHGUARD_VISUAL_SMOKE_IMAGE)
+python -m pytest --cov --cov-branch                        # 218 tests (2 need PHISHGUARD_VISUAL_SMOKE_IMAGE)
 python -m evaluation.evaluate_pipeline --tag final_v4.0.0  # 120-page Malaysian benchmark (real BERT)
 python -m evaluation.compare_baselines --tag final_v4.0.0  # padlock, lexical, BERT-alone baselines and ROC
 python -m evaluation.run_public_suite                      # 30 public URLs and scam patterns (live)
@@ -225,6 +230,7 @@ chrome_extension/       Manifest V3 extension (service worker, content script, p
 evaluation/             benchmark, baselines, public suite, figures and results
 tests/                  pytest suite
 render.yaml, Dockerfile  Render deployment (scripts/ holds the weight fetch and int8 build)
+Dockerfile.visual        logo-detector service (visual_service.py, ONNX Runtime); modal_app.py for Modal
 report/                 dissertation, figures and draw.io diagram sources
 ```
 

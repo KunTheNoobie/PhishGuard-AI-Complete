@@ -1,0 +1,30 @@
+# ==============================================================================
+# PhishGuard-AI — YOLOv8n logo detector as its own small service (ONNX Runtime, no PyTorch)
+# Second free Render web service; the main backend calls it via PHISHGUARD_VISUAL_REMOTE_URL.
+# ==============================================================================
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=10000 \
+    MALLOC_ARENA_MAX=2
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements-visual.txt .
+RUN pip install --no-cache-dir -r requirements-visual.txt
+
+COPY visual_service.py ./
+COPY core ./core
+COPY schemas ./schemas
+COPY services/__init__.py services/visual_onnx.py services/visual_detector.py ./services/
+COPY visual_identity/models/best.onnx ./visual_identity/models/best.onnx
+
+RUN useradd --create-home --uid 1000 app && chown -R app:app /app
+USER app
+EXPOSE 10000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fs "http://127.0.0.1:${PORT}/health" || exit 1
+
+CMD ["sh", "-c", "uvicorn visual_service:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

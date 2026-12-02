@@ -21,6 +21,7 @@ transformers>=4.41.0,<6.0.0
 
 # YOLOv8n logo detector and QR decoding
 ultralytics>=8.2.0,<9.0.0
+onnxruntime>=1.18.0           # runs best.onnx: same detections as best.pt, far less memory
 opencv-python>=4.8.0
 Pillow>=10.0.0,<12.0.0
 

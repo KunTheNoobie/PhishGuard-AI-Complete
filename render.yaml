@@ -1,4 +1,7 @@
-# Render Blueprint: free Docker web service -> https://phishguard-ai-backend-j74v.onrender.com
+# Render Blueprint: two free Docker web services (512 MB each), so BOTH modules run online.
+#   1. phishguard-ai-backend  -> https://phishguard-ai-backend-j74v.onrender.com
+#      Module 1: FastAPI, BERT (int8), mule registry, dashboard. Logo checks are sent to service 2.
+#   2. phishguard-ai-visual   -> Module 2's YOLOv8n logo detector on ONNX Runtime (about 150 MB).
 services:
   - type: web
     name: phishguard-ai-backend
@@ -14,7 +17,22 @@ services:
         value: "12345678"
       - key: PHISHGUARD_CORS_ORIGINS
         value: "https://phishguard-ai-backend-j74v.onrender.com"
-      - key: PHISHGUARD_ENABLE_VISUAL  # logo detector off to stay inside 512 MB; set "true" on a larger plan
-        value: "false"
+      - key: PHISHGUARD_ENABLE_VISUAL
+        value: "true"
+      - key: PHISHGUARD_VISUAL_BACKEND  # "remote": never load YOLO inside this 512 MB instance
+        value: "remote"
+      - key: PHISHGUARD_VISUAL_REMOTE_URL  # set to the URL of phishguard-ai-visual, e.g. https://phishguard-ai-visual.onrender.com
+        sync: false
       - key: PHISHGUARD_QUANTIZE
         value: "true"
+
+  - type: web
+    name: phishguard-ai-visual
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.visual
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PHISHGUARD_API_KEY      # must equal the backend's PHISHGUARD_API_KEY (it is sent as the Bearer key)
+        value: "12345678"

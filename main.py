@@ -218,5 +218,6 @@ async def health(request: Request) -> dict[str, object]:
         "models": {
             "bert_url_classifier": getattr(state, "semantic_engine", None) is not None,
             "yolov8n_logo_detector": bool(detector is not None and getattr(detector, "_model", None) is not None),
+            "yolov8n_backend": getattr(detector, "backend", None),  # onnx | torch | remote
         },
     }

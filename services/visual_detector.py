@@ -10,7 +10,17 @@ from typing import Any, Final
 from urllib.parse import urlparse
 
 from core.brands import BRANDS
-from core.config import ALL_TRUSTED_DOMAINS, VISUAL_CONFIDENCE_THRESHOLD, VISUAL_IMAGE_SIZE, VISUAL_MODEL_PATH
+from core.config import (
+    ALL_TRUSTED_DOMAINS,
+    VISUAL_BACKEND,
+    VISUAL_CONFIDENCE_THRESHOLD,
+    VISUAL_IMAGE_SIZE,
+    VISUAL_MODEL_PATH,
+    VISUAL_ONNX_PATH,
+    VISUAL_REMOTE_KEY,
+    VISUAL_REMOTE_TIMEOUT_SECONDS,
+    VISUAL_REMOTE_URL,
+)
 from schemas.visual import BoundingBox, DetectedLogo, VisualAnalyzeResponse
 
 logger: Final[logging.Logger] = logging.getLogger("phishguard.visual_detector")
@@ -136,20 +146,84 @@ def _official_brand_for_host(host: str) -> str | None:
     return None
 
 
+def _resolve(path: str) -> Path:
+    file = Path(path).expanduser()
+    return (file if file.is_absolute() else _PROJECT_ROOT / file).resolve()
+
+
+class _RemoteDetector:
+    """Calls the stand-alone logo-detector service (visual_service.py) over HTTPS."""
+
+    def __init__(self, base_url: str, api_key: str, timeout: float) -> None:
+        self._url = f"{base_url}/api/v1/visual-predict"
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._timeout = timeout
+
+    def predict(self, screenshot: str, conf: float) -> list[tuple[int, float, list[float]]]:
+        import httpx
+
+        response = httpx.post(self._url, json={"screenshot": screenshot, "confidence": conf},
+                              headers=self._headers, timeout=self._timeout)
+        response.raise_for_status()
+        detections = []
+        for item in response.json()["detections"]:
+            class_id = int(item["class_id"])
+            if not 0 <= class_id < len(_CLASS_TO_BRAND):
+                raise ValueError(f"remote detector returned unknown class id {class_id}")
+            detections.append((class_id, float(item["confidence"]), [float(v) for v in item["bbox"]]))
+        return detections
+
+
 class VisualLogoDetector:
-    """Thin YOLOv8 wrapper for Cheon's visual identity module."""
+    """Thin YOLOv8 wrapper for Cheon's visual identity module.
+
+    The same trained detector can run three ways (``backend``): ``onnx`` (best.onnx with
+    ONNX Runtime, the default when available), ``torch`` (best.pt with Ultralytics) or
+    ``remote`` (a separate logo-detector service named by PHISHGUARD_VISUAL_REMOTE_URL).
+    """
 
     def __init__(
         self,
         model_path: str = VISUAL_MODEL_PATH,
         confidence_threshold: float = VISUAL_CONFIDENCE_THRESHOLD,
+        backend: str = VISUAL_BACKEND,
+        onnx_path: str = VISUAL_ONNX_PATH,
+        remote_url: str = VISUAL_REMOTE_URL,
     ) -> None:
         self._model_path = model_path
         self._confidence_threshold = confidence_threshold
+        self._requested_backend = backend
+        self._onnx_path = onnx_path
+        self._remote_url = remote_url
+        self.backend: str | None = None
         self._model: Any | None = None
         self._load_error: str | None = None
         self._load_lock = threading.Lock()
         self._inference_lock = threading.Lock()
+
+    def _load_onnx(self):
+        """Load best.onnx with ONNX Runtime; returns None (and records why) when not possible."""
+        model_file = _resolve(self._onnx_path)
+        if not model_file.exists():
+            self._load_error = f"ONNX logo model not found at {model_file}. Run scripts/export_visual_onnx.py."
+            return None
+        try:
+            from services.visual_onnx import OnnxYoloDetector
+        except ImportError:
+            self._load_error = "onnxruntime is not installed. Run pip install -r requirements.txt."
+            return None
+        try:
+            model = OnnxYoloDetector(model_file, VISUAL_IMAGE_SIZE)
+        except ImportError:
+            self._load_error = "onnxruntime is not installed. Run pip install -r requirements.txt."
+            return None
+        if model.names != dict(enumerate(_CLASS_TO_BRAND)):
+            self._load_error = "best.onnx class IDs do not match the configured 29-bank model."
+            logger.error(self._load_error)
+            return None
+        self._model, self.backend, self._load_error = model, "onnx", None
+        logger.info("Loaded visual YOLO model (ONNX Runtime) from %s", model_file)
+        return model
 
     def _load_model(self):
         if self._model is not None:
@@ -158,6 +232,25 @@ class VisualLogoDetector:
         with self._load_lock:
             if self._model is not None:
                 return self._model
+
+            if self._remote_url:
+                self._model = _RemoteDetector(self._remote_url, VISUAL_REMOTE_KEY, VISUAL_REMOTE_TIMEOUT_SECONDS)
+                self.backend, self._load_error = "remote", None
+                logger.info("Logo detection is delegated to %s", self._remote_url)
+                return self._model
+            if self._requested_backend == "remote":
+                # Never fall back to a local model here: on a 512 MB instance that could run out of memory.
+                self._load_error = "PHISHGUARD_VISUAL_REMOTE_URL is not set, so the remote logo detector is not connected."
+                logger.warning(self._load_error)
+                return None
+
+            if self._requested_backend in ("auto", "onnx"):
+                if self._load_onnx() is not None:
+                    return self._model
+                if self._requested_backend == "onnx":
+                    logger.warning(self._load_error)
+                    return None
+                logger.info("ONNX logo model unavailable (%s); using best.pt.", self._load_error)
 
             model_file = Path(self._model_path).expanduser()
             if not model_file.is_absolute():
@@ -190,6 +283,7 @@ class VisualLogoDetector:
                 logger.error(self._load_error)
                 return None
             self._model = model
+            self.backend = "torch"
             from services.nlp_engine import release_memory
 
             release_memory()
@@ -203,40 +297,43 @@ class VisualLogoDetector:
             return [], self._load_error
 
         image = _decode_screenshot(screenshot)
-        import torch
+        if self.backend == "remote":
+            try:
+                raw = model.predict(screenshot, self._confidence_threshold)
+            except Exception as exc:  # network, HTTP or payload error: report, never crash a verdict
+                logger.warning("Remote logo detector failed: %s", exc)
+                return [], f"remote logo detector unavailable ({type(exc).__name__})"
+        elif self.backend == "onnx":
+            raw = model.predict(image, self._confidence_threshold)
+        else:
+            import torch
 
-        with self._inference_lock, torch.inference_mode():
-            results = model.predict(
-                source=image,
-                conf=self._confidence_threshold,
-                imgsz=VISUAL_IMAGE_SIZE,
-                verbose=False,
-                device="cpu",
-            )
-
-        detections: list[DetectedLogo] = []
-        for result in results:
-            names = result.names
-            boxes = result.boxes
-            if boxes is None:
-                continue
-
-            for box in boxes:
-                class_id = int(box.cls[0].item())
-                raw_label = str(names.get(class_id, class_id))
-                brand = _normalize_brand(raw_label)
-                if not brand:
-                    continue
-
-                confidence = round(float(box.conf[0].item()), 4)
-                x1, y1, x2, y2 = [round(float(value), 2) for value in box.xyxy[0].tolist()]
-                detections.append(
-                    DetectedLogo(
-                        brand=brand,
-                        confidence=confidence,
-                        bbox=BoundingBox(x1=x1, y1=y1, x2=x2, y2=y2),
-                    )
+            with self._inference_lock, torch.inference_mode():
+                results = model.predict(
+                    source=image,
+                    conf=self._confidence_threshold,
+                    imgsz=VISUAL_IMAGE_SIZE,
+                    verbose=False,
+                    device="cpu",
                 )
+            raw = [
+                (int(box.cls[0].item()), float(box.conf[0].item()), [float(v) for v in box.xyxy[0].tolist()])
+                for result in results if result.boxes is not None for box in result.boxes
+            ]
+
+        labels = list(_CLASS_TO_BRAND)
+        detections: list[DetectedLogo] = []
+        for class_id, confidence, (x1, y1, x2, y2) in raw:
+            brand = _normalize_brand(labels[class_id]) if 0 <= class_id < len(labels) else None
+            if not brand:
+                continue
+            detections.append(
+                DetectedLogo(
+                    brand=brand,
+                    confidence=round(confidence, 4),
+                    bbox=BoundingBox(x1=round(x1, 2), y1=round(y1, 2), x2=round(x2, 2), y2=round(y2, 2)),
+                )
+            )
 
         return detections, None
 
