@@ -6,7 +6,7 @@
   <p>A Manifest V3 browser extension and a FastAPI backend that combine a fine-tuned BERT URL classifier, URL canonicalisation, brand-impersonation profiling, page analysis, the connection's HTTPS status, DuitNow QR decoding and a Malaysian mule-account registry — and explain every verdict in plain language.</p>
 
   [![CI/CD Test Pipeline](https://github.com/KunTheNoobie/PhishGuard-AI-Complete/actions/workflows/test.yml/badge.svg)](https://github.com/KunTheNoobie/PhishGuard-AI-Complete/actions)
-  [![Tests: 216 passed + 2 optional](https://img.shields.io/badge/Tests-216%20passed%20%2B%202%20optional-brightgreen)](https://github.com/KunTheNoobie/PhishGuard-AI-Complete)
+  [![Tests: 240 passed + 2 optional](https://img.shields.io/badge/Tests-240%20passed%20%2B%202%20optional-brightgreen)](https://github.com/KunTheNoobie/PhishGuard-AI-Complete)
   [![Version](https://img.shields.io/badge/Version-v4.2.0-009688.svg?logo=fastapi&logoColor=white)](CHANGELOG.md)
   [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg?logo=python&logoColor=white)](https://python.org)
   [![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
@@ -45,7 +45,8 @@ Baselines (F1 / false-positive)    padlock 0.775 / 0%   lexical 0.581 / 1.7%   B
 HTTPS scam pages (22)              PhishGuard 91% caught   padlock 0%
 Public URL suite (30 cases)        28 passed (2 hosts unreachable from the test network)
 Latency (CPU)                      BERT path p50 116 ms, p95 139 ms; trusted sites about 1 ms
-Automated tests                    218 (216 pass; 2 real-model tests run when a screenshot is supplied), 81% coverage
+Automated tests                    242 (240 pass; 2 real-model tests run when a screenshot is supplied), 81% coverage
+                                   (the report records the 218-test run in Section 6.7 and the 240-test suite in Section 6.10)
 Module 1 suite                     145 passed, 81% statement + branch coverage
 BERT hold-out (109,870 URLs)       accuracy 98.76%, F1 97.80%
 ```
@@ -179,7 +180,8 @@ The free tier sleeps after 15 minutes without traffic (the first request wakes i
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest --cov --cov-branch                        # 218 tests (2 need PHISHGUARD_VISUAL_SMOKE_IMAGE)
+python -m pytest --cov --cov-branch                        # 242 tests (2 need PHISHGUARD_VISUAL_SMOKE_IMAGE)
+python scripts/demo_throughput_latency.py                  # live latency + throughput demo (real BERT, in-memory DB)
 python -m evaluation.evaluate_pipeline --tag final_v4.0.0  # 120-page Malaysian benchmark (real BERT)
 python -m evaluation.compare_baselines --tag final_v4.0.0  # padlock, lexical, BERT-alone baselines and ROC
 python -m evaluation.run_public_suite                      # 30 public URLs and scam patterns (live)
@@ -228,7 +230,8 @@ schemas/                request and response models
 dashboard/              four-tab SOC dashboard (HTML, CSS, JS)
 chrome_extension/       Manifest V3 extension (service worker, content script, popup)
 evaluation/             benchmark, baselines, public suite, figures and results
-tests/                  pytest suite
+tests/                  pytest suite (API, verdict rules, mule/QR, sanitiser, input guards, logo hosting)
+scripts/                deployment helpers and the latency/throughput terminal demo
 render.yaml, Dockerfile  Render deployment (scripts/ holds the weight fetch and int8 build)
 Dockerfile.visual        logo-detector service (visual_service.py, ONNX Runtime); modal_app.py for Modal
 report/                 dissertation, figures and draw.io diagram sources

@@ -48,6 +48,7 @@ router: Final[APIRouter] = APIRouter(
 )
 @limiter.limit(RATE_LIMIT)
 async def analyze(payload: AnalyzeRequest, request: Request) -> dict[str, Any]:
+    """Analyse one page sent by the browser extension and return the corroborated verdict."""
     return await analyze_page(
         PageInput(url=payload.url, html=payload.dom_content or "", text=payload.text_content or "",
                   screenshot=payload.screenshot, source="extension", tls_error=payload.tls_error),
@@ -64,6 +65,7 @@ async def analyze(payload: AnalyzeRequest, request: Request) -> dict[str, Any]:
 )
 @limiter.limit(RATE_LIMIT)
 async def analyze_qr(payload: QRScanRequest, request: Request) -> dict[str, Any]:
+    """Decode a QR image and analyse its destination (API clients other than the dashboard)."""
     return await scan_qr_code(payload.image_base64, request.app.state, source="api")
 
 
@@ -76,6 +78,7 @@ async def analyze_qr(payload: QRScanRequest, request: Request) -> dict[str, Any]
 )
 @limiter.limit(RATE_LIMIT)
 async def submit_mule_report(payload: MuleReportRequest, request: Request) -> dict[str, Any]:
+    """Queue a suspected mule account as a PENDING report for analyst review."""
     result = await create_mule_report(
         account_number=normalise_account(payload.account_number),
         bank_name=payload.bank_name.strip() or "Unknown",

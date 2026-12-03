@@ -25,6 +25,8 @@ _SCHEME_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.\-]*):(?!\d)")
 def _check_web_url(value: str) -> str:
     """Accept http(s) URLs or bare host names; reject javascript:, data:, ftp:// and the like."""
     text = value.strip()
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("The address contains control characters such as line breaks or tabs; paste a single URL.")
     match = _SCHEME_RE.match(text)
     if match and match.group(1).lower() not in ("http", "https"):
         raise ValueError("Only http:// and https:// addresses can be analysed.")
@@ -33,6 +35,14 @@ def _check_web_url(value: str) -> str:
         if "." not in text.split("/", 1)[0] and "[" not in text:
             raise ValueError("The address needs a domain name such as example.com.")
         text = "http://" + text
+    return text
+
+
+def _check_bank_name(value: str) -> str:
+    """Trim the bank name and refuse one that is only spaces."""
+    text = value.strip()
+    if len(text) < 2:
+        raise ValueError("The bank name must have at least 2 visible characters, for example 'Maybank'.")
     return text
 
 
@@ -86,6 +96,14 @@ class MuleAccountCreate(BaseModel):
     account_number: str = Field(..., min_length=6, max_length=34, pattern=r"^\+?[0-9][0-9\- ]{4,32}[0-9]$")
     bank_name: str = Field(..., min_length=2, max_length=60)
     platform_flagged: str = Field("PDRM Semakmule", max_length=80, description="Where the account was reported.")
+
+    _bank = field_validator("bank_name")(_check_bank_name)
+
+    @field_validator("platform_flagged")
+    @classmethod
+    def _platform(cls, value: str) -> str:
+        """Fall back to the default source when the field is left blank."""
+        return value.strip() or "PDRM Semakmule"
 
 
 class DashboardAnalyzeRequest(BaseModel):

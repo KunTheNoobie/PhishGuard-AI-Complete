@@ -50,6 +50,7 @@ class FetchBlocked(ValueError):
 
 @dataclass
 class FetchResult:
+    """Outcome of one guarded page download: final URL, redirects, HTML and any error."""
     requested_url: str
     final_url: str
     status_code: int | None = None
@@ -60,6 +61,7 @@ class FetchResult:
 
     @property
     def ok(self) -> bool:
+        """True when the page downloaded without a network or certificate error and has content."""
         return self.error is None and self.tls_error is None and bool(self.html)
 
 

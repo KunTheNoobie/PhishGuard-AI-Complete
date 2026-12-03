@@ -70,10 +70,12 @@ class CanonicalURL:
 
     @property
     def has_userinfo(self) -> bool:
+        """True when the URL hides text before an '@' (a common disguised-link trick)."""
         return bool(self.userinfo)
 
     @property
     def is_https(self) -> bool:
+        """True when the URL uses the https scheme."""
         return self.scheme == "https"
 
     @property

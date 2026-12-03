@@ -116,6 +116,7 @@ def scam_phrases(text: str) -> list[str]:
 
 
 def has_scam_language(text: str) -> bool:
+    """True when the text contains at least one known scam or urgency phrase."""
     return bool(scam_phrases(text))
 
 
@@ -139,17 +140,21 @@ class Verdict:
 
     @property
     def is_threat(self) -> bool:
+        """True when the verdict blocks the page (BLOCK_RENDER)."""
         return self.verdict == VERDICT_BLOCK
 
     @property
     def risk_level(self) -> str:
+        """Risk level label that matches the verdict."""
         return RISK_LEVEL[self.verdict]
 
     @property
     def indicators(self) -> list[str]:
+        """Texts of the high- and medium-severity reasons only."""
         return [r["text"] for r in self.reasons if r["severity"] in ("high", "medium")]
 
     def as_dict(self) -> dict[str, Any]:
+        """Serialise the verdict into the response fields used by the API."""
         return {
             "verdict": self.verdict, "risk_level": self.risk_level, "risk_score": self.risk_score,
             "rule": self.rule, "headline": self.headline, "explanation": self.explanation,
@@ -225,6 +230,7 @@ def _reasons(
     rank = {"high": 0, "medium": 1, "low": 2, "info": 3, "ok": 4}
 
     def add(sev: str, text: str) -> None:
+        """Collect one reason with its severity for later sorting."""
         out.append((rank[sev], sev, text))
 
     brand = _brand_name(brand_result, visual_result)
@@ -339,6 +345,7 @@ def decide(
     any_credential = s["credential_form"] or s["credential_text"]
 
     def make(verdict: str, rule: str | None, score: float) -> Verdict:
+        """Build the final Verdict object for the rule that fired."""
         headline = _HEADLINES.get(rule or "", "").format(brand=brand) if rule else (
             f"Official {brand} website" if is_trusted and brand_result.get("is_official_domain")
             else "Trusted website" if is_trusted else "No threats found")

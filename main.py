@@ -138,6 +138,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Baseline hardening headers on every response."""
 
     async def dispatch(self, request: Request, call_next):
+        """Process one request through this middleware."""
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
@@ -154,6 +155,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     """Method, path, status and latency of every request."""
 
     async def dispatch(self, request: Request, call_next):
+        """Process one request through this middleware."""
         start = time.perf_counter()
         response = await call_next(request)
         logger.info("%s %s -> %d (%.1f ms)", request.method, request.url.path, response.status_code,
@@ -204,11 +206,13 @@ async def api_docs() -> HTMLResponse:
 
 @app.get("/", include_in_schema=False)
 async def root() -> RedirectResponse:
+    """Send visitors of the bare domain to the dashboard."""
     return RedirectResponse("/dashboard/")
 
 
 @app.get("/health", tags=["System"], summary="Liveness probe")
 async def health(request: Request) -> dict[str, object]:
+    """Liveness probe used by Render: service version and whether each model is loaded."""
     state = request.app.state
     detector = getattr(state, "visual_detector", None)
     return {

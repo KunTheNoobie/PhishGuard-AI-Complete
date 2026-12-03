@@ -16,11 +16,13 @@ from pydantic import BaseModel, Field
 
 
 class Reason(BaseModel):
+    """One plain-language reason behind a verdict, with its severity."""
     severity: Literal["high", "medium", "low", "info", "ok"]
     text: str
 
 
 class PipelineStep(BaseModel):
+    """One step of the analysis pipeline as shown in the step-by-step breakdown."""
     name: str
     status: Literal["pass", "warn", "fail", "skip", "info"]
     detail: str
@@ -28,6 +30,7 @@ class PipelineStep(BaseModel):
 
 
 class BertResult(BaseModel):
+    """Output of the fine-tuned BERT URL classifier (``skipped`` for trusted domains)."""
     label: Optional[str] = None
     confidence: Optional[float] = None
     phishing_probability: Optional[float] = None
@@ -36,6 +39,7 @@ class BertResult(BaseModel):
 
 
 class MuleResult(BaseModel):
+    """Accounts found on the page and the ones that matched the mule registry."""
     accounts_extracted: list[str] = Field(default_factory=list)
     flagged_accounts: list[dict[str, Any]] = Field(default_factory=list)
     details: list[dict[str, Any]] = Field(default_factory=list)

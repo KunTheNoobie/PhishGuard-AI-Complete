@@ -64,6 +64,7 @@ app = modal.App("phishguard-ai", image=image)
 @modal.concurrent(max_inputs=20)
 @modal.asgi_app()
 def fastapi_app():
+    """Import and return the FastAPI app inside the Modal container."""
     import sys
 
     sys.path.insert(0, APP_DIR)

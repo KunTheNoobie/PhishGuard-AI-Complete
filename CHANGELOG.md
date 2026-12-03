@@ -13,6 +13,16 @@
 - **`scripts/demo_throughput_latency.py`**: one-command terminal demo of latency (min/p50/p95/max for the trusted-domain fast path
   and the BERT path over the 120-page benchmark) and throughput (concurrent requests, requests per second). In-process with the real
   model and an in-memory database; the live certificate check is off by default to match Table 5.15 (`--network` turns it on).
+- **Report restructured to the faculty's seven-chapter template** (after the 3 December 2026 review): Chapter 5 Implementation, new
+  Chapter 6 Testing (6.1 test plan, the former 5.5.1–5.5.9 as 6.2–6.10, new 6.11 error analysis of every missed page, BERT threshold
+  sensitivity and generalisation), Chapter 7 Discussions and Conclusion with a new 7.4 Contributions and novelty table (Google Safe
+  Browsing, Netcraft, Phishpedia). Every chapter ends with a Chapter Summary and Evaluation; the traceability matrix (Table 6.18) has
+  one row per requirement (20 FR, 15 NFR); formula boxes in numbered lists are aligned with the item text; Figure 4.1 re-rendered;
+  references corrected (Sahingoz et al. co-authors, Bank Negara Malaysia 2022, Google Safe Browsing and Netcraft added).
+- **Code polish (Module 1)**: docstrings for every public endpoint, schema model and service helper, plus package
+  docstrings; request guards reject URLs containing line breaks, tabs or other control characters, trim bank names and refuse
+  blank ones, and fall back to `PDRM Semakmule` when the source field is blank. New `tests/test_input_guards.py` (24 tests,
+  including a docstring-coverage check and automated evidence for NFR 1.3, 1.4 and 3.2): **240 tests pass**, 2 opt-in.
 - 216 tests pass (10 new in `tests/test_visual_hosting.py`); the 2 real-model logo tests pass on both the PyTorch and ONNX paths.
 - Both Render services verified live on 3 December 2026 (backend `/health` reports the remote logo detector; the logo service found
   GXBank at 0.977). **Report** updated to match: Section 4.8, Table 4.24 and Figure 4.26 describe the two services;
