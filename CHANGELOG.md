@@ -10,6 +10,9 @@
 - **`visual_service.py` + `Dockerfile.visual`**: the logo detector as its own small service (about 150 MiB, no PyTorch); `render.yaml`
   now defines it as a second free Render web service and points the backend at it.
 - **`modal_app.py`**: optional deployment of the whole system (BERT and YOLOv8n together, 2 GB) on Modal's free Starter plan.
+- **`scripts/demo_throughput_latency.py`**: one-command terminal demo of latency (min/p50/p95/max for the trusted-domain fast path
+  and the BERT path over the 120-page benchmark) and throughput (concurrent requests, requests per second). In-process with the real
+  model and an in-memory database; the live certificate check is off by default to match Table 5.15 (`--network` turns it on).
 - 216 tests pass (10 new in `tests/test_visual_hosting.py`); the 2 real-model logo tests pass on both the PyTorch and ONNX paths.
 - Both Render services verified live on 3 December 2026 (backend `/health` reports the remote logo detector; the logo service found
   GXBank at 0.977). **Report** updated to match: Section 4.8, Table 4.24 and Figure 4.26 describe the two services;
