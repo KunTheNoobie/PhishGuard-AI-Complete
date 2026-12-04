@@ -16,7 +16,7 @@ measured the Chapter 5 latency figures, and prints:
 Uses a fresh in-memory SQLite database, so phishguard.db is never touched.
 Nothing is written to disk. By default the live certificate check (a network
 TLS connection added after the Chapter 5 measurement) is switched off, so the
-numbers are CPU-only like Table 5.15; ``--network`` switches it back on.
+numbers are CPU-only like Table 6.11; ``--network`` switches it back on.
 
 Run from the repository root:
     venv\\Scripts\\python.exe scripts\\demo_throughput_latency.py
@@ -93,7 +93,7 @@ async def main(n_requests: int, concurrency: int, network: bool) -> None:
     app.state.visual_detector = None
 
     if not network:
-        # Same conditions as the Chapter 5 measurement (Table 5.15): CPU work only, no network.
+        # Same conditions as the Chapter 6 measurement (Table 6.11): CPU work only, no network.
         # The live certificate check (opens a TLS connection, 2 s limit) is replaced by "no error found".
         import services.analysis_pipeline as pipeline
 
@@ -101,7 +101,7 @@ async def main(n_requests: int, concurrency: int, network: bool) -> None:
             return None
 
         pipeline.check_certificate = _no_network_cert_check
-        print(" Network certificate check: OFF (CPU only, as in Table 5.15; add --network to include it)")
+        print(" Network certificate check: OFF (CPU only, as in Table 6.11; add --network to include it)")
     else:
         print(" Network certificate check: ON (suspicious HTTPS pages open a live TLS connection, 2 s limit)")
 

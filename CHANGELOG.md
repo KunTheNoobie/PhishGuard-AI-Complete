@@ -12,13 +12,17 @@
 - **`modal_app.py`**: optional deployment of the whole system (BERT and YOLOv8n together, 2 GB) on Modal's free Starter plan.
 - **`scripts/demo_throughput_latency.py`**: one-command terminal demo of latency (min/p50/p95/max for the trusted-domain fast path
   and the BERT path over the 120-page benchmark) and throughput (concurrent requests, requests per second). In-process with the real
-  model and an in-memory database; the live certificate check is off by default to match Table 5.15 (`--network` turns it on).
+  model and an in-memory database; the live certificate check is off by default to match Table 6.11 (`--network` turns it on).
 - **Report restructured to the faculty's seven-chapter template** (after the 3 December 2026 review): Chapter 5 Implementation, new
   Chapter 6 Testing (6.1 test plan, the former 5.5.1–5.5.9 as 6.2–6.10, new 6.11 error analysis of every missed page, BERT threshold
   sensitivity and generalisation), Chapter 7 Discussions and Conclusion with a new 7.4 Contributions and novelty table (Google Safe
   Browsing, Netcraft, Phishpedia). Every chapter ends with a Chapter Summary and Evaluation; the traceability matrix (Table 6.18) has
   one row per requirement (20 FR, 15 NFR); formula boxes in numbered lists are aligned with the item text; Figure 4.1 re-rendered;
   references corrected (Sahingoz et al. co-authors, Bank Negara Malaysia 2022, Google Safe Browsing and Netcraft added).
+- **Pre-submission audit (5 December 2026)**: Chapter 7 gains 7.8 Chapter Summary and Evaluation, so all seven chapters close the
+  same way; the reference list heading reads "References" (APA 7); notation such as d_k, λ_box and F_1 is set as real subscripts;
+  the partner's student ID (Cheon Jie Han, 25WMR09703) is given wherever Module 2 is credited; the confirmed 29-bank logo dataset
+  (4,763 curated images: 4,705 training, 29 validation, 29 test) is stated in Section 3.6.5. The report now has 234 pages.
 - **Code polish (Module 1)**: docstrings for every public endpoint, schema model and service helper, plus package
   docstrings; request guards reject URLs containing line breaks, tabs or other control characters, trim bank names and refuse
   blank ones, and fall back to `PDRM Semakmule` when the source field is blank. New `tests/test_input_guards.py` (24 tests,
