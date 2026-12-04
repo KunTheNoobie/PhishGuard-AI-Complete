@@ -19,6 +19,10 @@
   Browsing, Netcraft, Phishpedia). Every chapter ends with a Chapter Summary and Evaluation; the traceability matrix (Table 6.18) has
   one row per requirement (20 FR, 15 NFR); formula boxes in numbered lists are aligned with the item text; Figure 4.1 re-rendered;
   references corrected (Sahingoz et al. co-authors, Bank Negara Malaysia 2022, Google Safe Browsing and Netcraft added).
+- **Figure 4.23 as a full UML class diagram**: `report/diagrams_drawio/class_diagram.py` now generates the draw.io source,
+  an SVG and the 300-DPI PNG from one layout, with straight UML connectors for every relationship (dependencies,
+  aggregation of the shared `app.state` singletons, composition of the per-request CanonicalURL) and the real Module 2
+  endpoint `POST /api/v1/visual-predict`; the report figure on page 134 is replaced with no change to pagination.
 - **Pre-submission audit (5 December 2026)**: Chapter 7 gains 7.8 Chapter Summary and Evaluation, so all seven chapters close the
   same way; the reference list heading reads "References" (APA 7); notation such as d_k, λ_box and F_1 is set as real subscripts;
   the partner's student ID (Cheon Jie Han, 25WMR09703) is given wherever Module 2 is credited; the confirmed 29-bank logo dataset
