@@ -23,6 +23,11 @@
   an SVG and the 300-DPI PNG from one layout, with straight UML connectors for every relationship (dependencies,
   aggregation of the shared `app.state` singletons, composition of the per-request CanonicalURL) and the real Module 2
   endpoint `POST /api/v1/visual-predict`; the report figure on page 134 is replaced with no change to pagination.
+  The figure was then redrawn in classic black-and-white UML notation: three-compartment boxes (name, attributes,
+  operations) with `+`/`-` visibility, member names and signatures taken from the code, a module of plain functions
+  drawn as a class named after the module, and no colour, stereotypes or legend; section 4.4.4 explains the notation
+  and that VisualLogoDetector is Module 2. The direction of the MuleScanner → qr_payload dependency is corrected
+  (MuleScanner calls `extract_duitnow_accounts`). The report and paper now give best.onnx as 11.7 MiB (12,312,420 bytes).
 - **Pre-submission audit (5 December 2026)**: Chapter 7 gains 7.8 Chapter Summary and Evaluation, so all seven chapters close the
   same way; the reference list heading reads "References" (APA 7); notation such as d_k, λ_box and F_1 is set as real subscripts;
   the partner's student ID (Cheon Jie Han, 25WMR09703) is given wherever Module 2 is credited; the confirmed 29-bank logo dataset
